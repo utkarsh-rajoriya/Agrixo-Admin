@@ -31,37 +31,44 @@ export const api = {
 
   stats: () => request('GET', '/v1/admin/stats'),
 
-  sellerApplications: (status, page = 1, pageSize = 20) => {
-    const params = new URLSearchParams({ page, pageSize });
+  // No server-side pagination — backend returns all matching
+  sellerApplications: (status) => {
+    const params = new URLSearchParams();
     if (status) params.set('status', status);
-    return request('GET', `/v1/admin/seller-applications?${params}`);
+    const qs = params.toString();
+    return request('GET', `/v1/admin/seller-applications${qs ? `?${qs}` : ''}`);
   },
   sellerApplication: (id) => request('GET', `/v1/admin/seller-applications/${id}`),
-  approveSellerApplication: (id) =>
-    request('POST', `/v1/admin/seller-applications/${id}/approve`),
-  rejectSellerApplication: (id, reason) =>
-    request('POST', `/v1/admin/seller-applications/${id}/reject`, { reason }),
+  approveSellerApplication: (id, adminNotes) =>
+    request('POST', `/v1/admin/seller-applications/${id}/approve`, adminNotes ? { adminNotes } : undefined),
+  rejectSellerApplication: (id, adminNotes) =>
+    request('POST', `/v1/admin/seller-applications/${id}/reject`, adminNotes ? { adminNotes } : undefined),
 
-  deliveryApplications: (status, page = 1, pageSize = 20) => {
-    const params = new URLSearchParams({ page, pageSize });
+  // No server-side pagination — backend returns all matching
+  deliveryApplications: (status) => {
+    const params = new URLSearchParams();
     if (status) params.set('status', status);
-    return request('GET', `/v1/admin/delivery-applications?${params}`);
+    const qs = params.toString();
+    return request('GET', `/v1/admin/delivery-applications${qs ? `?${qs}` : ''}`);
   },
   deliveryApplication: (id) => request('GET', `/v1/admin/delivery-applications/${id}`),
-  approveDeliveryApplication: (id) =>
-    request('POST', `/v1/admin/delivery-applications/${id}/approve`),
-  rejectDeliveryApplication: (id, reason) =>
-    request('POST', `/v1/admin/delivery-applications/${id}/reject`, { reason }),
+  approveDeliveryApplication: (id, adminNotes) =>
+    request('POST', `/v1/admin/delivery-applications/${id}/approve`, adminNotes ? { adminNotes } : undefined),
+  rejectDeliveryApplication: (id, adminNotes) =>
+    request('POST', `/v1/admin/delivery-applications/${id}/reject`, adminNotes ? { adminNotes } : undefined),
 
+  // Server-side pagination — backend returns total, page, pageSize
   users: (page = 1, pageSize = 20) =>
     request('GET', `/v1/admin/users?page=${page}&pageSize=${pageSize}`),
 
+  // Server-side pagination — backend returns total, page, pageSize, submissions
   kycList: (status, page = 1, pageSize = 20) => {
     const params = new URLSearchParams({ page, pageSize });
     if (status) params.set('status', status);
     return request('GET', `/v1/admin/kyc?${params}`);
   },
   kycDetail: (id) => request('GET', `/v1/admin/kyc/${id}`),
+  // action: "APPROVE" | "REJECT", notes: optional string
   kycReview: (id, action, notes) =>
-    request('PATCH', `/v1/admin/kyc/${id}`, { action, notes }),
+    request('PATCH', `/v1/admin/kyc/${id}`, { action, notes: notes || undefined }),
 };

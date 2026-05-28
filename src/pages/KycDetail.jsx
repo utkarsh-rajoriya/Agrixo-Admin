@@ -1,68 +1,96 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { ArrowLeft, CheckCircle, XCircle, AlertCircle, ShieldCheck, Calendar, User, Phone, Mail, FileText, ExternalLink } from 'lucide-react';
 import { api } from '../lib/api';
 import StatusBadge from '../components/StatusBadge';
 import ConfirmModal from '../components/ConfirmModal';
 import Spinner from '../components/Spinner';
+import Toast from '../components/Toast';
 
-function fmt(dateStr) {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleString('en-IN');
+function InfoRow({ icon: Icon, label, value }) {
+  if (!value) return null;
+  return (
+    <div className="flex items-start gap-3 py-3 border-b border-gray-50 last:border-0">
+      <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
+        <Icon size={13} className="text-gray-500" />
+      </div>
+      <div>
+        <p className="text-xs text-gray-400 font-medium">{label}</p>
+        <p className="text-sm text-gray-800 font-medium mt-0.5">{value}</p>
+      </div>
+    </div>
+  );
 }
 
 function DocImage({ label, url }) {
   if (!url) return null;
   return (
-    <div>
-      <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">{label}</p>
-      <a href={url} target="_blank" rel="noreferrer" className="block">
+    <div className="flex flex-col gap-2">
+      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
+      <a href={url} target="_blank" rel="noreferrer" className="group block relative">
         <img
           src={url}
           alt={label}
-          className="w-full max-w-xs rounded-xl border border-gray-200 object-cover hover:opacity-90 transition-opacity"
+          className="w-full rounded-xl border border-gray-200 object-cover max-h-52 group-hover:brightness-95 transition-all"
         />
-        <p className="text-xs text-green-600 mt-1 hover:underline">Open full size ↗</p>
+        <div className="absolute inset-0 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/10 transition-all">
+          <div className="bg-white rounded-lg px-3 py-1.5 flex items-center gap-1.5 shadow-md text-xs font-semibold text-gray-700">
+            <ExternalLink size={12} /> Open full size
+          </div>
+        </div>
       </a>
     </div>
   );
 }
+
+function fmt(dateStr) {
+  if (!dateStr) return null;
+  return new Date(dateStr).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+const DOC_LABELS = {
+  ID_CARD: 'ID Card',
+  PASSPORT: 'Passport',
+  DRIVING_LICENCE: 'Driving Licence',
+  PAN_CARD: 'PAN Card',
+};
 
 export default function KycDetail() {
   const { id } = useParams();
   const [kyc, setKyc] = useState(null);
   const [error, setError] = useState('');
   const [modal, setModal] = useState(null);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null);
 
   useEffect(() => {
+    // Backend returns flat object (not wrapped in { kyc: ... })
     api.kycDetail(id)
-      .then((d) => setKyc(d.kyc || d))
+      .then(setKyc)
       .catch((e) => setError(e.message));
   }, [id]);
 
-  function showToast(msg) {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3000);
-  }
-
   async function handleApprove() {
     await api.kycReview(id, 'APPROVE');
-    showToast('KYC approved');
+    setToast({ message: 'KYC approved — user is now verified', type: 'success' });
     setModal(null);
     setKyc((prev) => ({ ...prev, status: 'APPROVED', reviewedAt: new Date().toISOString() }));
   }
 
   async function handleReject(notes) {
     await api.kycReview(id, 'REJECT', notes);
-    showToast('KYC rejected');
+    setToast({ message: 'KYC rejected', type: 'error' });
     setModal(null);
-    setKyc((prev) => ({ ...prev, status: 'REJECTED', reviewerNotes: notes, reviewedAt: new Date().toISOString() }));
+    setKyc((prev) => ({ ...prev, status: 'REJECTED', adminNotes: notes, reviewedAt: new Date().toISOString() }));
   }
 
   if (error) return (
-    <div className="p-8">
-      <Link to="/kyc" className="text-green-600 text-sm hover:underline mb-4 inline-block">← Back</Link>
-      <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-lg">{error}</div>
+    <div className="p-6 lg:p-8">
+      <Link to="/kyc" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-4">
+        <ArrowLeft size={14} /> Back
+      </Link>
+      <div className="bg-red-50 border border-red-100 text-red-700 text-sm px-4 py-3 rounded-xl flex items-center gap-2">
+        <AlertCircle size={15} /> {error}
+      </div>
     </div>
   );
 
@@ -72,19 +100,15 @@ export default function KycDetail() {
   const isPending = kyc.status === 'PENDING';
 
   return (
-    <div className="p-8 max-w-3xl">
-      {toast && (
-        <div className="fixed top-4 right-4 bg-green-600 text-white text-sm px-4 py-3 rounded-xl shadow-lg z-50">
-          {toast}
-        </div>
-      )}
+    <div className="p-6 lg:p-8 max-w-3xl mx-auto">
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       {modal === 'approve' && (
         <ConfirmModal
           title="Approve KYC"
-          description="This will mark the user's identity as verified."
-          confirmLabel="Approve"
-          confirmClass="bg-green-600 hover:bg-green-700"
+          description="This will mark the user's identity as verified. The user will be notified."
+          confirmLabel="Approve KYC"
+          danger={false}
           onConfirm={handleApprove}
           onClose={() => setModal(null)}
         />
@@ -92,89 +116,88 @@ export default function KycDetail() {
       {modal === 'reject' && (
         <ConfirmModal
           title="Reject KYC"
-          description="The user will need to resubmit their documents."
-          confirmLabel="Reject"
-          confirmClass="bg-red-600 hover:bg-red-700"
+          description="The user will need to resubmit their documents. They will be notified."
+          confirmLabel="Reject KYC"
+          danger
           onConfirm={handleReject}
           onClose={() => setModal(null)}
-          withReason
+          withNotes
+          notesPlaceholder="Reason for rejection (optional, shown to user)"
         />
       )}
 
-      <Link to="/kyc" className="text-green-600 text-sm hover:underline mb-6 inline-block">← KYC Submissions</Link>
+      <Link to="/kyc" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 mb-6 transition-colors">
+        <ArrowLeft size={14} /> KYC Submissions
+      </Link>
 
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {user.displayName || 'KYC Submission'}
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {(kyc.documentType || '').replace(/_/g, ' ')} · Submitted {fmt(kyc.submittedAt || kyc.createdAt)}
-          </p>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-linear-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+            {(user.displayName || '?')[0].toUpperCase()}
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">{user.displayName || '—'}</h1>
+            <p className="text-sm text-gray-400">
+              {DOC_LABELS[kyc.documentType] || kyc.documentType} · KYC Submission
+            </p>
+          </div>
         </div>
         <StatusBadge status={kyc.status} />
       </div>
 
-      {/* User Info */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
-        <h2 className="text-sm font-semibold text-gray-900 mb-4">User Info</h2>
-        <dl className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <dt className="text-xs text-gray-400 uppercase tracking-wide">Phone</dt>
-            <dd className="mt-0.5 text-gray-900">{user.phoneE164 || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-gray-400 uppercase tracking-wide">Email</dt>
-            <dd className="mt-0.5 text-gray-900">{user.email || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-gray-400 uppercase tracking-wide">Document Type</dt>
-            <dd className="mt-0.5 text-gray-900">{(kyc.documentType || '').replace(/_/g, ' ') || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-gray-400 uppercase tracking-wide">Reviewed At</dt>
-            <dd className="mt-0.5 text-gray-900">{fmt(kyc.reviewedAt)}</dd>
-          </div>
-          {kyc.reviewedBy && (
-            <div>
-              <dt className="text-xs text-gray-400 uppercase tracking-wide">Reviewed By</dt>
-              <dd className="mt-0.5 text-gray-900">{kyc.reviewedBy}</dd>
-            </div>
-          )}
-          {kyc.reviewerNotes && (
-            <div className="col-span-2">
-              <dt className="text-xs text-gray-400 uppercase tracking-wide">Reviewer Notes</dt>
-              <dd className="mt-0.5 text-gray-900">{kyc.reviewerNotes}</dd>
-            </div>
-          )}
-        </dl>
+      {/* User info */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-5">
+        <div className="flex items-center gap-2 mb-3">
+          <User size={15} className="text-blue-500" />
+          <h2 className="text-sm font-semibold text-gray-900">User Info</h2>
+        </div>
+        <InfoRow icon={User}     label="Display Name" value={user.displayName} />
+        <InfoRow icon={Mail}     label="Email"        value={user.email} />
+        <InfoRow icon={Phone}    label="Phone"        value={user.phoneE164} />
       </div>
 
-      {/* Documents */}
+      {/* Submission info */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-5">
+        <div className="flex items-center gap-2 mb-3">
+          <ShieldCheck size={15} className="text-blue-600" />
+          <h2 className="text-sm font-semibold text-gray-900">Submission Details</h2>
+        </div>
+        <InfoRow icon={FileText}  label="Document Type" value={DOC_LABELS[kyc.documentType] || kyc.documentType} />
+        <InfoRow icon={Calendar}  label="Submitted At"  value={fmt(kyc.submittedAt)} />
+        <InfoRow icon={Calendar}  label="Reviewed At"   value={fmt(kyc.reviewedAt)} />
+        <InfoRow icon={User}      label="Reviewed By"   value={kyc.reviewedBy} />
+        <InfoRow icon={FileText}  label="Admin Notes"   value={kyc.adminNotes} />
+      </div>
+
+      {/* Document images */}
       {(kyc.frontImageUrl || kyc.backImageUrl) && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">Documents</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <DocImage label="Front" url={kyc.frontImageUrl} />
-            <DocImage label="Back" url={kyc.backImageUrl} />
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-5">
+          <div className="flex items-center gap-2 mb-4">
+            <FileText size={15} className="text-gray-500" />
+            <h2 className="text-sm font-semibold text-gray-900">Identity Documents</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <DocImage label="Front Side" url={kyc.frontImageUrl} />
+            <DocImage label="Back Side"  url={kyc.backImageUrl} />
           </div>
         </div>
       )}
 
       {/* Actions */}
       {isPending && (
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button
             onClick={() => setModal('approve')}
-            className="px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-xl transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
           >
-            Approve KYC
+            <CheckCircle size={15} /> Approve KYC
           </button>
           <button
             onClick={() => setModal('reject')}
-            className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-xl transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
           >
-            Reject KYC
+            <XCircle size={15} /> Reject KYC
           </button>
         </div>
       )}

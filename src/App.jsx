@@ -21,15 +21,15 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/sellers" element={<ProtectedRoute><SellerApplications /></ProtectedRoute>} />
+        <Route path="/"          element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/sellers"   element={<ProtectedRoute><SellerApplications /></ProtectedRoute>} />
         <Route path="/sellers/:id" element={<ProtectedRoute><SellerApplicationDetail /></ProtectedRoute>} />
-        <Route path="/delivery" element={<ProtectedRoute><DeliveryApplications /></ProtectedRoute>} />
+        <Route path="/delivery"  element={<ProtectedRoute><DeliveryApplications /></ProtectedRoute>} />
         <Route path="/delivery/:id" element={<ProtectedRoute><DeliveryApplicationDetail /></ProtectedRoute>} />
-        <Route path="/kyc" element={<ProtectedRoute><KycSubmissions /></ProtectedRoute>} />
-        <Route path="/kyc/:id" element={<ProtectedRoute><KycDetail /></ProtectedRoute>} />
-        <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/kyc"       element={<ProtectedRoute><KycSubmissions /></ProtectedRoute>} />
+        <Route path="/kyc/:id"   element={<ProtectedRoute><KycDetail /></ProtectedRoute>} />
+        <Route path="/users"     element={<ProtectedRoute><Users /></ProtectedRoute>} />
+        <Route path="*"          element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
