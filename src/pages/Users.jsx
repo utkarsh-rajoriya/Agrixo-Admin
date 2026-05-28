@@ -120,6 +120,7 @@ export default function Users() {
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">User</th>
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Phone</th>
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Roles</th>
+                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">KYC</th>
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Joined</th>
                     </tr>
@@ -153,6 +154,21 @@ export default function Users() {
                               </span>
                             )}
                           </div>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {user.isKycVerified ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Verified
+                            </span>
+                          ) : user.isNewUser ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" /> Pending
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
+                              <span className="w-1.5 h-1.5 rounded-full bg-gray-300" /> —
+                            </span>
+                          )}
                         </td>
                         <td className="px-5 py-3.5">
                           {user.isActive ? (
