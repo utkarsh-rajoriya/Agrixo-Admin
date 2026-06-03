@@ -119,7 +119,8 @@ export default function Users() {
                     <tr className="border-b border-gray-100 bg-gray-50/70">
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">User</th>
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Phone</th>
-                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Roles</th>
+                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Role</th>
+                      <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Access</th>
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">KYC</th>
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                       <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Joined</th>
@@ -138,20 +139,37 @@ export default function Users() {
                           </div>
                         </td>
                         <td className="px-5 py-3.5 text-gray-500 text-xs font-mono">{user.phoneE164 || '—'}</td>
+                        {/* Self-declared role from signup */}
                         <td className="px-5 py-3.5">
-                          <div className="flex flex-wrap gap-1.5">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-full">
-                              Buyer
+                          {user.role === 'farmer' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-green-50 text-green-700 text-xs font-semibold rounded-full">
+                              <Sprout size={10} /> Farmer
                             </span>
+                          ) : user.role === 'deliverer' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-50 text-purple-700 text-xs font-semibold rounded-full">
+                              <Truck size={10} /> Deliverer
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full">
+                              Customer
+                            </span>
+                          )}
+                        </td>
+                        {/* Access badges from approved applications */}
+                        <td className="px-5 py-3.5">
+                          <div className="flex flex-wrap gap-1">
                             {user.hasSeller && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-50 text-green-700 text-xs font-medium rounded-full">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-medium rounded-full">
                                 <Sprout size={10} /> Seller
                               </span>
                             )}
                             {user.hasDeliveryPartner && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-50 text-purple-700 text-xs font-medium rounded-full">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-violet-50 text-violet-700 text-xs font-medium rounded-full">
                                 <Truck size={10} /> Delivery
                               </span>
+                            )}
+                            {!user.hasSeller && !user.hasDeliveryPartner && (
+                              <span className="text-xs text-gray-300">—</span>
                             )}
                           </div>
                         </td>
